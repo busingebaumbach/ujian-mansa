@@ -34,14 +34,16 @@ class Dbmanager extends MY_Controller
 		$data['smt'] = $this->dashboard->getSemester();
 		$data['smt_active'] = $this->dashboard->getSemesterActive();
 
-		$list = directory_map('./backups/');
+		$backupPath = FCPATH . 'backups/';
+		
+		$list = directory_map($backupPath);
 		$arrFile = [];
 		foreach ($list as $key => $value) {
             $nfile = explode('.', $value ?? '');
             $nama = $nfile[0];
             $type = $nfile[1];
-            $tgl = filemtime('./backups/'.$value);
-            $size = $this->formatSizeUnits(filesize('./backups/'.$value));
+            $tgl = filemtime($backupPath.$value);
+            $size = $this->formatSizeUnits(filesize($backupPath.$value));
 
             if ($type !== 'html') {
                 $arrFile[$key] = ['type' => $type, 'nama' => $nama, 'tgl' => $tgl, 'size' => $size, 'src'=>$value];
@@ -102,26 +104,34 @@ class Dbmanager extends MY_Controller
             'newline' => "\n"               // Newline character used in backup file
         ];
 
+		
+		$backupPath = FCPATH . 'backups/';
+		
         $backup = $this->dbutil->backup($prefs);
         $this->load->helper('file');
-        write_file('./backups/backup-db-' . date("Y-m-d-H-i-s") . '.sql.zip', $backup);
+        write_file($backupPath . '/backup-db-' . date("Y-m-d-H-i-s") . '.sql.zip', $backup);
 		$this->output_json(['type' => 'database', 'message' => 'Database berhasil dibackup']);
 
 	}
 
 	public function backupData()
 	{
+		
+		$backupPath = FCPATH . 'backups/';
 		$this->load->library('zip');
 		$this->zip->read_dir('uploads');
 		//$this->zip->download('my_backup.zip');
-		$this->zip->archive('./backups/backup-file-' . date("Y-m-d-H-i-s") . '.zip');
+		$this->zip->archive($backupPath . '/backup-file-' . date("Y-m-d-H-i-s") . '.zip');
 
 		$this->output_json(['type' => 'file', 'message' => 'File data berhasil dibackup']);
 	}
 
 	public function hapusBackup($src)
 	{
-		if (unlink('./backups/' . $src)) {
+		
+		$backupPath = FCPATH . 'backups/';
+		
+		if (unlink($backupPath . $src)) {
 			$this->output_json(['status' => true, 'message' => 'Backup berhasil dihapus']);
 		} else {
 			$this->output_json(['status' => false, 'message' => 'Gagal menghapus backup']);
@@ -130,7 +140,8 @@ class Dbmanager extends MY_Controller
 
     public function del_backup()
     {
-        $list = directory_map('./backups/');
+			$backupPath = FCPATH . 'backups/';
+        $list = directory_map($backupPath);
         foreach ($list as $value) {
             if (unlink('./backups/' . $value)) {
                 $this->output_json(['status' => true, 'message' => 'Backup berhasil dihapus']);
